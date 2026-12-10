@@ -62,7 +62,7 @@ int main() {
 
     auto master = make_unique<Master>("Мария Петрова");
     master->addGrade(5);
-    master->addPaper("Обзор методов машинного обучения");
+    master->addPaper("Обзор методов машинного обучения в геноинженерии");
     group.push_back(move(master));
 
     for (const auto& student : group) {
