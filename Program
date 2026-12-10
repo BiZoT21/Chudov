@@ -1,73 +1,86 @@
 #include <iostream>
 #include <string>
-#include <vector>
-#include <memory>
 using namespace std;
 
-// Абстрактный студент: имя + оценки. Свою миссию задаёт наследник.
-class Student {
+// Абстрактный файл: имя + размер в байтах. Конкретику задаёт наследник.
+class File {
 protected:
     string name;
-    vector<int> grades;
+    double size;                         // размер, байт
 public:
-    explicit Student(const string& n) : name(n) {}
-    virtual ~Student() = default;
-    virtual void doMission() const = 0;      // чисто виртуальная
+    explicit File(const string& n, double s) : name(n), size(s) {}
+    virtual ~File() = default;
+    virtual void open() const = 0;       // чисто виртуальная
 
-    void addGrade(int g) { grades.push_back(g); }
+    void rename(const string& newName) { name = newName; }
     string getName() const { return name; }
-    void printGrades() const {
-        cout << "  Оценки: ";
-        if (grades.empty()) cout << "(пока нет)";
-        else for (int g : grades) cout << g << " ";
-        cout << "\n";
+    double getSize() const { return size; }
+
+    void show() const {
+        cout << "[" << typeid(*this).name() << "] \"" << name
+             << "\", " << size << " Б\n";
     }
 };
 
-// Бакалавр: учится по дисциплинам и сдаёт по ним сессию.
-class Bachelor : public Student {
-    vector<string> subjects;
+// Изображение: размер = X * Y * 4 байта на пиксель (RGBA).
+class Image : public File {
+    int width, height;
 public:
-    explicit Bachelor(const string& n) : Student(n) {}
-    void addSubject(const string& s) { subjects.push_back(s); }
-    void doMission() const override {
-        cout << "  [Бакалавр] " << name << " сдаёт сессию по "
-             << subjects.size() << " дисциплинам: ";
-        for (const auto& s : subjects) cout << s << "; ";
-        cout << "\n";
+    Image(const string& n, int w, int h) : File(n, w * h * 4.0), width(w), height(h) {}
+
+    void resize(int w, int h) {
+        width = w; height = h;
+        size = w * h * 4.0;
+    }
+    void open() const override {
+        cout << "  [Изображение] \"" << name << "\" открыто: "
+             << width << "x" << height << " px, " << size << " Б\n";
     }
 };
 
-// Магистрант: пишет диссертацию и публикует статьи.
-class Master : public Student {
-    vector<string> papers;
+// Аудиофайл: размер = длина * битрейт, плюс громкость.
+class Audio : public File {
+    double duration, bitrate, volume;
 public:
-    explicit Master(const string& n) : Student(n) {}
-    void addPaper(const string& p) { papers.push_back(p); }
-    void doMission() const override {
-        cout << "  [Магистр] " << name
-             << " пишет диссертацию по нуклидам, публикаций: "
-             << papers.size() << "\n";
-        for (const auto& p : papers) cout << "    - " << p << "\n";
+    Audio(const string& n, double dur, double br, double vol)
+        : File(n, dur * br), duration(dur), bitrate(br), volume(vol) {}
+
+    void changeDuration(double d) { duration = d; size = duration * bitrate; }
+    void changeVolume(double v)   { volume = v; }
+    void open() const override {
+        cout << "  [Аудио] \"" << name << "\" играет: " << duration
+             << " с, " << bitrate << " Б/с, громкость " << volume << "\n";
+    }
+};
+
+// Текстовый документ: размер = число символов * байт на символ (кодировка).
+class TextDoc : public File {
+    double bytesPerChar;
+public:
+    TextDoc(const string& n, int chars, double bpc)
+        : File(n, chars * bpc), bytesPerChar(bpc) {}
+
+    int charCount() const { return static_cast<int>(size / bytesPerChar); }
+    void open() const override {
+        cout << "  [Текст] \"" << name << "\" открыт: " << charCount()
+             << " символов, " << size << " Б\n";
     }
 };
 
 int main() {
-    vector<unique_ptr<Student>> group;
+    File* files[] = {
+        new Image("photo.png", 1920, 1080),
+        new Audio("song.mp3", 210, 32000, 0.8),
+        new TextDoc("notes.txt", 1500, 1)
+    };
 
-    auto bachelor = make_unique<Bachelor>("Иван Иванов");
-    bachelor->addGrade(5); bachelor->addGrade(4);
-    bachelor->addSubject("Математика"); bachelor->addSubject("C++");
-    group.push_back(move(bachelor));
-
-    auto master = make_unique<Master>("Мария Петрова");
-    master->addGrade(5);
-    master->addPaper("Обзор методов машинного обучения в геноинженерии");
-    group.push_back(move(master));
-
-    for (const auto& student : group) {
-        cout << "\nСтудент: " << student->getName() << "\n";
-        student->printGrades();
-        student->doMission();
+    for (File* f : files) {
+        f->open();
+        f->rename("new_" + f->getName());   // демонстрация rename
     }
+
+    cout << "\nПосле переименования:\n";
+    for (File* f : files) cout << "  " << f->getName() << ", " << f->getSize() << " Б\n";
+
+    for (File* f : files) delete f;        // чистим память
 }
