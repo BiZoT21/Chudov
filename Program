@@ -44,7 +44,7 @@ public:
     void addPaper(const std::string& p) { papers.push_back(p); }
 
     void mission() const override {
-        std::cout << "[Магистр] " << name << " пишет диссертацию, "
+        std::cout << "[Магистр] " << name << " пишет диссертацию по нуклиидам, "
                   << papers.size() << " публикаций\n";
     }
 };
@@ -53,11 +53,11 @@ public:
 int main() {
     std::vector<std::unique_ptr<Student>> group;
 
-    auto b = std::make_unique<Bachelor>("Иванов");
+    auto b = std::make_unique<Bachelor>("Иван Иванов");
     b->addGrade(5); b->addSubject("Математика"); b->addSubject("C++");
     group.push_back(std::move(b));
 
-    auto m = std::make_unique<Master>("Петрова");
+    auto m = std::make_unique<Master>("Мария Петрова");
     m->addGrade(5); m->addPaper("ML-обзор");
     group.push_back(std::move(m));
 
