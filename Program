@@ -2,20 +2,19 @@
 #include <string>
 using namespace std;
 
-// Абстрактный файл: имя + размер в байтах.
+// Абстрактный файл: имя + размер + длина. Всё вычисляет наследник.
 class File {
 protected:
     string name;
-    double size;
 public:
-    File(string n, double s) {
+    File(string n) {
         name = n;
-        size = s;
     }
 
     virtual ~File() {}
 
-    // Чисто виртуальная: у каждого наследника своя
+    virtual double getSize() const = 0;     // размер в байтах
+    virtual double getLength() const = 0;   // "длина" файла
     virtual void open() const = 0;
 
     void rename(string newName) {
@@ -25,17 +24,13 @@ public:
     string getName() const {
         return name;
     }
-
-    double getSize() const {
-        return size;
-    }
 };
 
-// Изображение: размер = X * Y * 4 байта (RGBA).
+// Изображение: размер = X * Y * 4 байта, длина = число пикселей.
 class Image : public File {
     int width, height;
 public:
-    Image(string n, int w, int h) : File(n, w * h * 4.0) {
+    Image(string n, int w, int h) : File(n) {
         width = w;
         height = h;
     }
@@ -43,20 +38,28 @@ public:
     void resize(int w, int h) {
         width = w;
         height = h;
-        size = w * h * 4.0;
+    }
+
+    double getSize() const {
+        return width * height * 4.0;
+    }
+
+    double getLength() const {
+        return width * height;
     }
 
     void open() const {
         cout << "[Изображение] " << name << " открыто: "
-             << width << "x" << height << " px, " << size << " Б" << endl;
+             << width << "x" << height << " px, "
+             << getSize() << " Б" << endl;
     }
 };
 
-// Аудио: размер = длина * битрейт, плюс громкость.
+// Аудио: размер = длина * битрейт, длина = секунды.
 class Audio : public File {
     double duration, bitrate, volume;
 public:
-    Audio(string n, double dur, double br, double vol) : File(n, dur * br) {
+    Audio(string n, double dur, double br, double vol) : File(n) {
         duration = dur;
         bitrate = br;
         volume = vol;
@@ -64,11 +67,18 @@ public:
 
     void changeDuration(double d) {
         duration = d;
-        size = duration * bitrate;
     }
 
     void changeVolume(double v) {
         volume = v;
+    }
+
+    double getSize() const {
+        return duration * bitrate;
+    }
+
+    double getLength() const {
+        return duration;
     }
 
     void open() const {
@@ -77,21 +87,27 @@ public:
     }
 };
 
-// Текст: размер = число символов * байт на символ.
+// Текст: размер = символы * байт/символ, длина = число символов.
 class TextDoc : public File {
+    int chars;
     double bytesPerChar;
 public:
-    TextDoc(string n, int chars, double bpc) : File(n, chars * bpc) {
+    TextDoc(string n, int c, double bpc) : File(n) {
+        chars = c;
         bytesPerChar = bpc;
     }
 
-    int charCount() const {
-        return size / bytesPerChar;
+    double getSize() const {
+        return chars * bytesPerChar;
+    }
+
+    double getLength() const {
+        return chars;
     }
 
     void open() const {
-        cout << "[Текст] " << name << " открыт: " << charCount()
-             << " символов, " << size << " Б" << endl;
+        cout << "[Текст] " << name << " открыт: " << chars
+             << " символов, " << getSize() << " Б" << endl;
     }
 };
 
@@ -109,7 +125,8 @@ int main() {
     cout << endl << "После переименования:" << endl;
     for (int i = 0; i < 3; i++) {
         cout << "  " << files[i]->getName()
-             << ", " << files[i]->getSize() << " Б" << endl;
+             << ", размер " << files[i]->getSize() << " Б"
+             << ", длина " << files[i]->getLength() << endl;
     }
 
     for (int i = 0; i < 3; i++) {
