@@ -2,85 +2,119 @@
 #include <string>
 using namespace std;
 
-// Абстрактный файл: имя + размер в байтах. Конкретику задаёт наследник.
+// Абстрактный файл: имя + размер в байтах.
 class File {
 protected:
     string name;
-    double size;                         // размер, байт
+    double size;
 public:
-    explicit File(const string& n, double s) : name(n), size(s) {}
-    virtual ~File() = default;
-    virtual void open() const = 0;       // чисто виртуальная
+    File(string n, double s) {
+        name = n;
+        size = s;
+    }
 
-    void rename(const string& newName) { name = newName; }
-    string getName() const { return name; }
-    double getSize() const { return size; }
+    virtual ~File() {}
 
-    void show() const {
-        cout << "[" << typeid(*this).name() << "] \"" << name
-             << "\", " << size << " Б\n";
+    // Чисто виртуальная: у каждого наследника своя
+    virtual void open() const = 0;
+
+    void rename(string newName) {
+        name = newName;
+    }
+
+    string getName() const {
+        return name;
+    }
+
+    double getSize() const {
+        return size;
     }
 };
 
-// Изображение: размер = X * Y * 4 байта на пиксель (RGBA).
+// Изображение: размер = X * Y * 4 байта (RGBA).
 class Image : public File {
     int width, height;
 public:
-    Image(const string& n, int w, int h) : File(n, w * h * 4.0), width(w), height(h) {}
+    Image(string n, int w, int h) : File(n, w * h * 4.0) {
+        width = w;
+        height = h;
+    }
 
     void resize(int w, int h) {
-        width = w; height = h;
+        width = w;
+        height = h;
         size = w * h * 4.0;
     }
-    void open() const override {
-        cout << "  [Изображение] \"" << name << "\" открыто: "
-             << width << "x" << height << " px, " << size << " Б\n";
+
+    void open() const {
+        cout << "[Изображение] " << name << " открыто: "
+             << width << "x" << height << " px, " << size << " Б" << endl;
     }
 };
 
-// Аудиофайл: размер = длина * битрейт, плюс громкость.
+// Аудио: размер = длина * битрейт, плюс громкость.
 class Audio : public File {
     double duration, bitrate, volume;
 public:
-    Audio(const string& n, double dur, double br, double vol)
-        : File(n, dur * br), duration(dur), bitrate(br), volume(vol) {}
+    Audio(string n, double dur, double br, double vol) : File(n, dur * br) {
+        duration = dur;
+        bitrate = br;
+        volume = vol;
+    }
 
-    void changeDuration(double d) { duration = d; size = duration * bitrate; }
-    void changeVolume(double v)   { volume = v; }
-    void open() const override {
-        cout << "  [Аудио] \"" << name << "\" играет: " << duration
-             << " с, " << bitrate << " Б/с, громкость " << volume << "\n";
+    void changeDuration(double d) {
+        duration = d;
+        size = duration * bitrate;
+    }
+
+    void changeVolume(double v) {
+        volume = v;
+    }
+
+    void open() const {
+        cout << "[Аудио] " << name << " играет: " << duration
+             << " с, " << bitrate << " Б/с, громкость " << volume << endl;
     }
 };
 
-// Текстовый документ: размер = число символов * байт на символ (кодировка).
+// Текст: размер = число символов * байт на символ.
 class TextDoc : public File {
     double bytesPerChar;
 public:
-    TextDoc(const string& n, int chars, double bpc)
-        : File(n, chars * bpc), bytesPerChar(bpc) {}
+    TextDoc(string n, int chars, double bpc) : File(n, chars * bpc) {
+        bytesPerChar = bpc;
+    }
 
-    int charCount() const { return static_cast<int>(size / bytesPerChar); }
-    void open() const override {
-        cout << "  [Текст] \"" << name << "\" открыт: " << charCount()
-             << " символов, " << size << " Б\n";
+    int charCount() const {
+        return size / bytesPerChar;
+    }
+
+    void open() const {
+        cout << "[Текст] " << name << " открыт: " << charCount()
+             << " символов, " << size << " Б" << endl;
     }
 };
 
 int main() {
-    File* files[] = {
-        new Image("photo.png", 1920, 1080),
-        new Audio("song.mp3", 210, 32000, 0.8),
-        new TextDoc("notes.txt", 1500, 1)
-    };
+    File* files[3];
+    files[0] = new Image("photo.png", 1920, 1080);
+    files[1] = new Audio("song.mp3", 210, 32000, 0.8);
+    files[2] = new TextDoc("notes.txt", 1500, 1);
 
-    for (File* f : files) {
-        f->open();
-        f->rename("new_" + f->getName());   // демонстрация rename
+    for (int i = 0; i < 3; i++) {
+        files[i]->open();
+        files[i]->rename("new_" + files[i]->getName());
     }
 
-    cout << "\nПосле переименования:\n";
-    for (File* f : files) cout << "  " << f->getName() << ", " << f->getSize() << " Б\n";
+    cout << endl << "После переименования:" << endl;
+    for (int i = 0; i < 3; i++) {
+        cout << "  " << files[i]->getName()
+             << ", " << files[i]->getSize() << " Б" << endl;
+    }
 
-    for (File* f : files) delete f;        // чистим память
+    for (int i = 0; i < 3; i++) {
+        delete files[i];
+    }
+
+    return 0;
 }
