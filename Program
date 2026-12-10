@@ -2,171 +2,68 @@
 #include <string>
 #include <vector>
 #include <memory>
-#include <numeric>
 
-// ======================= АБСТРАКТНЫЙ БАЗОВЫЙ КЛАСС =======================
+// ======================= АБСТРАКТНЫЙ БАЗОВЫЙ =======================
 class Student {
 protected:
     std::string name;
-    int course;                          // курс
-    std::vector<int> grades;             // массив оценок
+    std::vector<int> grades;          // общий массив — оценки
 
 public:
-    Student(const std::string& n, int c) : name(n), course(c) {}
+    Student(const std::string& n) : name(n) {}
     virtual ~Student() = default;
 
-    // Чисто виртуальные — делают класс абстрактным
-    virtual std::string getDegree() const = 0;   // "Бакалавр" / "Магистр" / "Аспирант"
-    virtual void executeMission() const = 0;     // "выполнить миссию" = сдать сессию / защититься
+    virtual void mission() const = 0; // чисто виртуальная → класс абстрактный
 
-    // Общие методы работы с массивом оценок
-    void addGrade(int g) {
-        grades.push_back(g);
-        std::cout << name << " получил оценку " << g << "\n";
-    }
-
-    double averageGrade() const {
-        if (grades.empty()) return 0.0;
-        return std::accumulate(grades.begin(), grades.end(), 0.0) / grades.size();
-    }
-
-    void showGrades() const {
-        std::cout << "Оценки " << name << " (" << grades.size() << " шт.): ";
+    void addGrade(int g) { grades.push_back(g); }
+    void show() const {
+        std::cout << name << " (" << typeid(*this).name() << "), оценки: ";
         for (int g : grades) std::cout << g << " ";
-        std::cout << " | средний балл: " << averageGrade() << "\n";
+        std::cout << "\n";
     }
-
-    // "Сменить высоту" аналог — перевод на следующий курс
-    void promote() {
-        course++;
-        std::cout << name << " переведён на " << course << " курс\n";
-    }
-
-    // Геттеры
-    std::string getName()  const { return name; }
-    int         getCourse() const { return course; }
-    const std::vector<int>& getGrades() const { return grades; }
 };
-
 
 // ======================= БАКАЛАВР =======================
 class Bachelor : public Student {
-private:
-    std::vector<std::string> subjects;   // массив изучаемых дисциплин
-
+    std::vector<std::string> subjects;      // свой массив
 public:
-    Bachelor(const std::string& n, int c = 1) : Student(n, c) {}
+    Bachelor(const std::string& n) : Student(n) {}
+    void addSubject(const std::string& s) { subjects.push_back(s); }
 
-    void addSubject(const std::string& s) {
-        subjects.push_back(s);
-        std::cout << "Дисциплина \"" << s << "\" добавлена для " << name << "\n";
-    }
-
-    void showSubjects() const {
-        std::cout << "Дисциплины " << name << " (" << subjects.size() << "): ";
-        for (const auto& s : subjects) std::cout << s << " ";
-        std::cout << "\n";
-    }
-
-    std::string getDegree() const override { return "Бакалавр"; }
-
-    void executeMission() const override {
+    void mission() const override {
         std::cout << "[Бакалавр] " << name << " сдаёт сессию по "
-                  << subjects.size() << " дисциплинам (средний балл: "
-                  << averageGrade() << ")\n";
+                  << subjects.size() << " дисциплинам\n";
     }
 };
 
-
-// ======================= МАГИСТРАНТ =======================
+// ======================= МАГИСТР =======================
 class Master : public Student {
-private:
-    std::vector<std::string> publications;  // массив публикаций
-
+    std::vector<std::string> papers;        // свой массив
 public:
-    Master(const std::string& n, int c = 1) : Student(n, c) {}
+    Master(const std::string& n) : Student(n) {}
+    void addPaper(const std::string& p) { papers.push_back(p); }
 
-    void addPublication(const std::string& p) {
-        publications.push_back(p);
-        std::cout << "Публикация \"" << p << "\" добавлена у " << name << "\n";
-    }
-
-    void showPublications() const {
-        std::cout << "Публикации " << name << " (" << publications.size() << "): ";
-        for (const auto& p : publications) std::cout << p << " ";
-        std::cout << "\n";
-    }
-
-    std::string getDegree() const override { return "Магистр"; }
-
-    void executeMission() const override {
-        std::cout << "[Магистр] " << name << " пишет магистерскую диссертацию ("
-                  << publications.size() << " публикаций, средний балл: "
-                  << averageGrade() << ")\n";
+    void mission() const override {
+        std::cout << "[Магистр] " << name << " пишет диссертацию, "
+                  << papers.size() << " публикаций\n";
     }
 };
-
-
-// ======================= АСПИРАНТ =======================
-class PhDStudent : public Student {
-private:
-    std::vector<std::string> articles;    // массив научных статей
-    std::string thesisTopic;
-
-public:
-    PhDStudent(const std::string& n, int c, const std::string& topic)
-        : Student(n, c), thesisTopic(topic) {}
-
-    void addArticle(const std::string& a) {
-        articles.push_back(a);
-        std::cout << "Статья \"" << a << "\" добавлена у " << name << "\n";
-    }
-
-    void showArticles() const {
-        std::cout << "Статьи " << name << " (" << articles.size() << "): ";
-        for (const auto& a : articles) std::cout << a << " ";
-        std::cout << "\n";
-    }
-
-    std::string getDegree() const override { return "Аспирант"; }
-
-    void executeMission() const override {
-        std::cout << "[Аспирант] " << name << " защищает диссертацию по теме \""
-                  << thesisTopic << "\" (" << articles.size()
-                  << " статей, средний балл: " << averageGrade() << ")\n";
-    }
-};
-
 
 // ======================= ДЕМОНСТРАЦИЯ =======================
 int main() {
     std::vector<std::unique_ptr<Student>> group;
 
-    auto b = std::make_unique<Bachelor>("Иванов", 1);
-    b->addSubject("Математика");
-    b->addSubject("Программирование");
-    b->addGrade(5); b->addGrade(4); b->addGrade(5);
+    auto b = std::make_unique<Bachelor>("Иванов");
+    b->addGrade(5); b->addSubject("Математика"); b->addSubject("C++");
     group.push_back(std::move(b));
 
-    auto m = std::make_unique<Master>("Петрова", 1);
-    m->addPublication("Обзор ML-методов");
-    m->addGrade(5); m->addGrade(5);
+    auto m = std::make_unique<Master>("Петрова");
+    m->addGrade(5); m->addPaper("ML-обзор");
     group.push_back(std::move(m));
 
-    auto phd = std::make_unique<PhDStudent>("Сидоров", 2, "Нейросети в медицине");
-    phd->addArticle("Scopus-2024");
-    phd->addArticle("IEEE-2024");
-    phd->addGrade(5);
-    group.push_back(std::move(phd));
-
-    std::cout << "\n===== ОБХОД ЧЕРЕЗ БАЗОВЫЙ УКАЗАТЕЛЬ =====\n";
     for (const auto& s : group) {
-        std::cout << "\nСтудент: " << s->getName()
-                  << " (" << s->getDegree() << ", " << s->getCourse() << " курс)\n";
-        s->showGrades();
-        s->executeMission();
-        s->promote();
+        s->show();
+        s->mission();
     }
-
     return 0;
 }
