@@ -2,68 +2,72 @@
 #include <string>
 #include <vector>
 #include <memory>
+using namespace std;
 
-// ======================= АБСТРАКТНЫЙ БАЗОВЫЙ =======================
+// Абстрактный студент: имя + оценки. Свою миссию задаёт наследник.
 class Student {
 protected:
-    std::string name;
-    std::vector<int> grades;          // общий массив — оценки
-
+    string name;
+    vector<int> grades;
 public:
-    Student(const std::string& n) : name(n) {}
+    explicit Student(const string& n) : name(n) {}
     virtual ~Student() = default;
-
-    virtual void mission() const = 0; // чисто виртуальная → класс абстрактный
+    virtual void doMission() const = 0;      // чисто виртуальная
 
     void addGrade(int g) { grades.push_back(g); }
-    void show() const {
-        std::cout << name << " (" << typeid(*this).name() << "), оценки: ";
-        for (int g : grades) std::cout << g << " ";
-        std::cout << "\n";
+    string getName() const { return name; }
+    void printGrades() const {
+        cout << "  Оценки: ";
+        if (grades.empty()) cout << "(пока нет)";
+        else for (int g : grades) cout << g << " ";
+        cout << "\n";
     }
 };
 
-// ======================= БАКАЛАВР =======================
+// Бакалавр: учится по дисциплинам и сдаёт по ним сессию.
 class Bachelor : public Student {
-    std::vector<std::string> subjects;      // свой массив
+    vector<string> subjects;
 public:
-    Bachelor(const std::string& n) : Student(n) {}
-    void addSubject(const std::string& s) { subjects.push_back(s); }
-
-    void mission() const override {
-        std::cout << "[Бакалавр] " << name << " сдаёт сессию по "
-                  << subjects.size() << " дисциплинам\n";
+    explicit Bachelor(const string& n) : Student(n) {}
+    void addSubject(const string& s) { subjects.push_back(s); }
+    void doMission() const override {
+        cout << "  [Бакалавр] " << name << " сдаёт сессию по "
+             << subjects.size() << " дисциплинам: ";
+        for (const auto& s : subjects) cout << s << "; ";
+        cout << "\n";
     }
 };
 
-// ======================= МАГИСТР =======================
+// Магистрант: пишет диссертацию и публикует статьи.
 class Master : public Student {
-    std::vector<std::string> papers;        // свой массив
+    vector<string> papers;
 public:
-    Master(const std::string& n) : Student(n) {}
-    void addPaper(const std::string& p) { papers.push_back(p); }
-
-    void mission() const override {
-        std::cout << "[Магистр] " << name << " пишет диссертацию по нуклиидам, "
-                  << papers.size() << " публикаций\n";
+    explicit Master(const string& n) : Student(n) {}
+    void addPaper(const string& p) { papers.push_back(p); }
+    void doMission() const override {
+        cout << "  [Магистр] " << name
+             << " пишет диссертацию по нуклидам, публикаций: "
+             << papers.size() << "\n";
+        for (const auto& p : papers) cout << "    - " << p << "\n";
     }
 };
 
-// ======================= ДЕМОНСТРАЦИЯ =======================
 int main() {
-    std::vector<std::unique_ptr<Student>> group;
+    vector<unique_ptr<Student>> group;
 
-    auto b = std::make_unique<Bachelor>("Иван Иванов");
-    b->addGrade(5); b->addSubject("Математика"); b->addSubject("C++");
-    group.push_back(std::move(b));
+    auto bachelor = make_unique<Bachelor>("Иван Иванов");
+    bachelor->addGrade(5); bachelor->addGrade(4);
+    bachelor->addSubject("Математика"); bachelor->addSubject("C++");
+    group.push_back(move(bachelor));
 
-    auto m = std::make_unique<Master>("Мария Петрова");
-    m->addGrade(5); m->addPaper("ML-обзор");
-    group.push_back(std::move(m));
+    auto master = make_unique<Master>("Мария Петрова");
+    master->addGrade(5);
+    master->addPaper("Обзор методов машинного обучения");
+    group.push_back(move(master));
 
-    for (const auto& s : group) {
-        s->show();
-        s->mission();
+    for (const auto& student : group) {
+        cout << "\nСтудент: " << student->getName() << "\n";
+        student->printGrades();
+        student->doMission();
     }
-    return 0;
 }
